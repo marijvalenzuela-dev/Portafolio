@@ -1,1 +1,50 @@
+Sistema de gestion de biblioteca escolar
 
+Autor/a: Maria Jose VAlenzuela
+
+- **Inicio de sesión** con roles: `BIBLIOTECARIO` (acceso total) y `ESTUDIANTE` (consulta de libros y de sus propios préstamos).
+- **Libros, Estudiantes y Usuarios:** CRUD completo (agregar, listar, actualizar, eliminar).
+- **Préstamos y devoluciones:** registro con fecha de vencimiento, control de stock y detección de atrasos.
+- **Reportes:** libros más prestados, historial por estudiante y libros actualmente en préstamo.
+
+## Requisitos
+
+- JDK 17 o superior (probado con JDK 23)
+- MySQL Server 8 y MySQL Workbench
+- IntelliJ IDEA
+- MySQL Connector/J (incluido en `lib/`)
+
+## Cómo ejecutarlo
+
+1. En MySQL Workbench, ejecuta los scripts de la carpeta `sql/` en este orden: creación de tablas y luego poblado de datos. Esto crea la base `biblioteca`.
+2. Abre el proyecto en IntelliJ y comprueba que `lib/mysql-connector-j-*.jar` esté agregado como librería (`File > Project Structure > Libraries`).
+3. En `src/util/DatabaseConnection.java`, ajusta `USUARIO` y `CLAVE` con los datos de tu MySQL local.
+4. Ejecuta la clase `main.MainApp`.
+
+### Usuarios de prueba
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Bibliotecario | bibliotecario@colegio.cl | 1234 |
+| Estudiante | pedro@colegio.cl | 1234 |
+
+## Arquitectura
+
+```
+src/
+├── main/         MainApp (punto de entrada)
+├── modelo/       Persona (abstracta) → Usuario, Estudiante; Libro, Categoria, Prestamo
+├── dao/          CrudDAO<T> (interfaz genérica) + un DAO por entidad + ReporteDAO
+├── util/         DatabaseConnection (Singleton)
+├── servicio/     PrestamoService (synchronized), PrestamoTask (Runnable)
+├── controlador/  un controlador por módulo
+└── vista/        ventanas y paneles Swing
+```
+
+##  Patrones y conceptos aplicados
+- **MVC:** las vistas (`vista`) solo dibujan; los controladores (`controlador`) reciben eventos y coordinan; los modelos y DAO acceden a los datos.
+- **DAO:** cada entidad tiene su clase de acceso a datos que implementa `CrudDAO<T>`.
+- **Singleton:** `DatabaseConnection.getInstance()` entrega una única conexión JDBC compartida.
+- **Herencia y polimorfismo:** `Usuario` y `Estudiante` heredan de la clase abstracta `Persona` e implementan `getDescripcion()` cada uno a su manera.
+- **Concurrencia:** `PrestamoTask` registra el préstamo en un hilo aparte para no congelar la interfaz. 
+'PrestamoService' usa métodos ´synchrinized´ y transacciones (´commit´/´rollback´) para que dos prestamos simultaneos no descuenten el mismo ejemplas. Todos los hilos comparten una unica instancia del servicio. 
